@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-09
+
+Prompt-text and documentation release: the model-facing contract is slimmed and its operational
+details move to the bundled skill. No runtime behavior change.
+
+### Changed
+
+- `DESCRIPTION` shrinks from 1378 to 1148 characters. It now states only the per-call contract:
+  a fresh `niu -c` process and state reset, combined stdout/stderr with a non-zero exit as an
+  error, the ~32K command-line limit, the `pwd`/native path dialect, the `/tmp` shell-only
+  boundary and the shell choice. Exact truncation limits, default-timeout rules and the toolbelt
+  roster moved to `skill/SKILL.md`.
+- `skill/SKILL.md` gains a "Facts the description leaves here" table (toolbelt resolution, path
+  inputs, output/timeout details), a `/tmp` note covering native code and Pi's file tools, and a
+  note that `references/paths.md` stays a verbatim upstream snapshot while the `/tmp` note is a
+  package-level override. A historical note records the Niubash < 1.5.3 / WinuxCmd < 1.2.4
+  `mkdir` issue (#1870/#1101) without adding a prompt guardrail.
+- `PROMPT_GUIDELINES` drops the toolbelt sentence; the default-shell, powershell-exception and
+  file-tool rules remain. README and `docs/DESIGN.md` describe the new description/skill split.
+
+### Not changed
+
+- No runtime behavior: `src/tool.ts`, `src/niu.ts`, the tool schema and the shell pipeline are
+  untouched; truncation, timeout and process handling are identical.
+
 ## [0.1.1] - 2026-11-22
 
 Documentation-only release: no `src/`, `test/`, prompt-text or schema change, so 0.1.0 and 0.1.1
