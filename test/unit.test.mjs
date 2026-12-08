@@ -1,6 +1,6 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, posix, win32 } from "node:path";
 
@@ -552,19 +552,38 @@ test("tool identity is stable and does not shadow built-ins", () => {
 });
 
 test("description states the load-bearing contract and fits the context budget", () => {
-  assert.ok(DESCRIPTION.length <= 1400, `description is ${DESCRIPTION.length} characters`);
+  assert.ok(DESCRIPTION.length <= 1200, `description is ${DESCRIPTION.length} characters`);
   for (const fact of [
     "Niubash",
     "niu -c",
-    `${MAX_OUTPUT_LINES} lines`,
-    `${MAX_OUTPUT_BYTES / 1024}KB`,
-    "timeout",
-    "niugit",
-    "USERPROFILE",
+    "32K",
     "PTY",
+    "powershell",
+    "stdout",
+    "stderr",
+    "non-zero exit",
   ]) {
     assert.ok(DESCRIPTION.includes(fact), `description must mention ${JSON.stringify(fact)}`);
   }
+});
+
+test("the bundled skill carries the operational details left out of the description", () => {
+  const skill = readFileSync(new URL("../skill/SKILL.md", import.meta.url), "utf8");
+  for (const fact of [
+    "2000",
+    "50KB",
+    "timeout",
+    "niugit",
+    "USERPROFILE",
+    "cygpath",
+    "/tmp",
+    "<current drive>:\\tmp",
+  ]) {
+    assert.ok(skill.includes(fact), `skill must mention ${JSON.stringify(fact)}`);
+  }
+  assert.match(skill, /native code/i);
+  assert.match(skill, /byte-for-byte upstream snapshot/);
+  assert.match(skill, /package-level override/);
 });
 
 test("every guideline names the tool and the shell split is explicit", () => {
@@ -609,7 +628,6 @@ test("the unavailable stub does not inject conflicting shell-selection rules", (
 test("model-facing text does not pin bundled tool versions", () => {
   const modelText = [DESCRIPTION, ...PROMPT_GUIDELINES, ...UNAVAILABLE_GUIDELINES, UNAVAILABLE_DESCRIPTION].join("\n");
   assert.doesNotMatch(modelText, /\b\d+\.\d+\.\d+\b/);
-  assert.match(DESCRIPTION, /greater than 0/);
   assert.match(DESCRIPTION, /32K/);
 });
 

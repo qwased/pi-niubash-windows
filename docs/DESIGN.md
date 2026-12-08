@@ -94,7 +94,7 @@
 
 ### 4.2 `description`（实际正文见 `src/prompt.ts`）
 
-必须包含：Niubash 身份（GNU bash 方言、无 WSL/MSYS/Cygwin/POSIX/PTY）、每次调用都是新的 `niu -c` 进程（`cd`/`export`/函数不跨调用保留，不加载 rc/插件）、2000 行/50KB 截断与临时文件、退出码、无默认超时且 `timeout` 必须 > 0、命令行约 32K 上限、路径契约要点与 `pwd` 方言、winuxcmd 前置（`tar` 为系统 bsdtar）、无 PTY。**不写任何版本号**（连两段式 `bash 5.3` 也不写）：随 Niubash 升级漂移，精确版本只留在本文/README 的“验证于”段落。
+必须包含每次调用都要知道的常驻契约：Niubash 身份（GNU bash 方言、native Windows、无 PTY）、每次调用都是新的 `niu -c` 进程（`cd`/`export`/函数不跨调用保留，rc/插件不加载）、stdout/stderr 合并与非零退出即错误、命令行约 32K 上限（长脚本写文件再执行）、路径高频边界（`C:/...`、`/c/...` 方言与 native `C:\...` 不一致；`/tmp` 仅 shell 可用，native 用 `$TEMP`/`cygpath`）。**不写精确截断（2000 行/50KB）、默认超时、toolbelt 名单或版本号**：这些运维细节由 `skill/SKILL.md` 按需提供；版本号随 Niubash 升级漂移，精确版本只留在本文/README 的“验证于”段落。
 
 ### 4.3 `promptSnippet` / `promptGuidelines`
 
@@ -102,10 +102,9 @@
 - guidelines（扁平追加到 `<rules>`，每条必须点名工具）：
   1. 默认 shell：命令行工作优先于 `powershell`
   2. `powershell` 只用于 PowerShell 原生能力
-  3. niugit / winuxcmd 前置说明 + 需要系统工具时用全路径
-  4. 不用 shell 替代 `read` / `grep` / `find` / `ls` / `edit`
+  3. 不用 shell 替代 `read` / `grep` / `find` / `ls` / `edit`
 
-> 第 4 条刻意不与 Pi 自带规则（`Use read to examine files instead of cat or sed.`）冲突：niubash 抢的是 "shell 命令"，不是 "文件工具"。
+> 第 3 条刻意不与 Pi 自带规则（`Use read to examine files instead of cat or sed.`）冲突：niubash 抢的是 "shell 命令"，不是 "文件工具"。
 
 ### 4.4 结果语义
 
@@ -166,7 +165,7 @@ Niubash 只给**自己 spawn 的子进程**前置 `winuxcmd\{usr/local/bin, usr/
 ### 5.4 两个"看起来像冲突"但不是的点
 
 - **Pi 内置 `bash` 工具**（当前未启用）：Windows 上解析到 `WindowsApps\bash.exe`（WSL 启动器）。我们不注册 `bash` 名字，也不改变它的语义。
-- **`/tmp`**：niubash 的 `/tmp` 就是真实 Windows 临时目录，也正是 Pi 存 `pi-bash-*.log` 全量输出的位置 —— shell 里可以直接 `cat`，是协同。
+- **`/tmp`**：在 shell 路径位置与可识别的 argv 操作数中，`/tmp` 映射到 Windows 临时目录（`TMPDIR`，回退 `%TEMP%`），也正是 Pi 存 `pi-bash-*.log` 全量输出的位置 —— shell 里可以直接 `cat`，是协同。native 代码/配置与 Pi 的 `read`/`grep`/`find`/`ls`/`edit` 不翻译字面 `/tmp/...`（Windows 按 `<当前盘>:\tmp` 解析），需用 `$TEMP` 或 `cygpath -w`（详见 `skill/SKILL.md`）。
 
 ---
 
@@ -240,12 +239,13 @@ pi-niubash-windows/
 
 ## 7. Skill（R3 后重写）
 
-原则：**工具描述负责常驻契约**（每次新进程与状态重置、截断、退出码、超时、32K、shell 选择、路径高频要点）；`SKILL.md` 只负责按需的深水区与症状路由，正文约 3.5–5KB。
+原则：**工具描述负责每次调用必须知道的常驻契约**（身份、一次一个新进程与状态重置、退出语义、32K、高频路径边界、shell 选择）；`SKILL.md` 按需承载运维细节（精确截断、超时规则、toolbelt 解析、路径边界）与症状路由，正文约 8KB。
 
 ### 7.1 主 Skill 的职责
 
 - “何时加载”的英文症状触发：路径看起来不对、`pwd` 显示 `/c/…`、命令缺失、rc/plugin、wpm、DAP。
 - 工具内行为差异：一次调用一个 `niu -c` 进程；不要为了回到 bash 语义而嵌套（`cmd`/WSL 仅用于各自原生语义）；`--ec` 不解决 32K；codemode 的 1MB 结构化 payload 与文本截断不同。
+- 描述不再携带的常驻运维事实：toolbelt 解析、精确输出截断与 `details.fullOutputPath`、默认超时/`timeout > 0`、`/tmp` 的 shell-only 边界（含 native-code 桥接）。
 - `pwd`/`$PWD` 输出 `/c/…` 方言、native child 收 `C:\…`，不能拿输入字符串直接等值比较。
 - 无 PTY：不要在本工具内启动交互式 `niu --debug`；用真实 niu TTY 或 DAP client。
 - 每个症状先给现场验证命令，再指向 references；references 是离线 fallback，不删除。
@@ -253,7 +253,7 @@ pi-niubash-windows/
 
 ### 7.2 有意不重复的内容
 
-调用参数、退出码、文本截断、默认超时、32K 上限、niubash-vs-powershell 分工只在工具描述里；Skill 只补描述放不下的差异。README 不再声称 Skill “不重复 description”——它只承诺“不重复常驻契约”。
+调用参数、退出码、32K 上限与 niubash-vs-powershell 分工只在工具描述里；文本截断、默认超时、toolbelt 解析与路径边界改由 Skill 的 “Facts the description leaves here” 和路径章节负责。README 不再声称 Skill “不重复 description”——它只承诺“不重复常驻契约”。
 
 ### 7.3 references
 
@@ -316,7 +316,7 @@ pi-niubash-windows/
 
 | 风险 | 影响 | 对策 |
 |---|---|---|
-| niugit/winuxcmd 抢占 `git`/`rg` | 模型误判工具版本 | description + guideline 3 + skill；全路径逃生舱；实测同 config、同 rg 版本 |
+| niugit/winuxcmd 抢占 `git`/`rg` | 模型误判工具版本 | description 提醒“可能是 bundled builds” + skill 的 toolbelt 表；全路径逃生舱；实测同 config、同 rg 版本 |
 | `createBashToolDefinition` 忽略 `shellPath` | 静默退回 Git Bash | 强制走 `operations: createLocalBashOperations({shellPath})`；smoke 断言 `command -v ls` 指向 winuxcmd |
 | 临时文件前缀固定 `pi-bash-` | 仅外观 | README 说明，不 fork 内部实现 |
 | `-c` 极端引号破例（rubash#3511，**1.5.1 已修**） | 1.5.0 上管道成员的“双引号参数 + 命令替换 + 撇号”会把 `'` 变成 U+0017，argv 静默篡改；`--ec` 同样复现 | 1.5.1（engine `rubash git 649b3be`）逐字节复核通过：反引号/`$( )`/混合三种载体均得 `it's now`；README/SKILL/DESIGN 已把 workaround 限定为“仅 1.5.0 宿主”；需求下限提到 1.5.1；smoke 探针现走严格分支（`["it's now"]`），仍保留 U+0017 的 known-issue 提示以覆盖旧宿主 |

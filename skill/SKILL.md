@@ -6,7 +6,8 @@ description: >-
   is missing or resolves to a surprising build, a prompt/alias/plugin does not load, `wpm` install
   or link repair is needed, the `niu` debugger / DAP / base64 handoff is involved, or documented
   engine behaviour differs from bash. Do not load for ordinary command execution: the tool
-  description owns calling conventions, truncation, exit codes, timeouts and the shell choice.
+  description owns the per-call calling convention and shell choice; this skill carries the
+  operational details it leaves out (truncation, timeout, toolbelt resolution, path boundaries).
 license: MIT
 metadata:
   upstream: https://unixwin.dev
@@ -27,6 +28,14 @@ metadata:
 - `--ec` / `--encoded-command` fixes quoting for hosts that cannot pass argv safely; this tool
   passes argv verbatim and does not need it, and it never lifts the ~32K command-line limit.
 
+## Facts the description leaves here
+
+| Topic | Contract |
+|---|---|
+| Toolbelt resolution | `git` → niugit, `rg` → bundled ripgrep, `ls`/`find`/`grep`/`awk`/`sed` → WinuxCmd, `tar` → Windows' bsdtar. A directory your own `PATH` already has ahead of the toolbelt can still win (on this host `git` is stock Git for Windows); `type -a <cmd>` lists every match, and the full executable path selects the other build. |
+| Path inputs | `C:/...` always works; `/d/...` and bare `D:` reach drive roots; `~` is `USERPROFILE`. The complete input table is `references/paths.md`. |
+| Output and timeout | Model-facing output keeps the last 2000 lines or 50KB, whichever hits first, and `details.fullOutputPath` names the temp file holding the full output. There is no default timeout; `timeout` is in seconds and must be greater than 0 (Pi rejects 0 or negative values). |
+
 ## Paths that surprise scripts
 
 The internal form is Windows-native; `/c/...`, `/mnt/c/...` and the install tree `/usr/...` are
@@ -42,6 +51,12 @@ deterministic input dialects. The outputs that break naive comparisons:
 Never compare a path to the command input string; resolve both sides (`test -f C:/...`, `realpath`,
 or compare `pwd` after `cd`). A path that misbehaves against the contract is a bug, not a missing
 variable: there is no `MSYS_NO_PATHCONV`-equivalent. Full table: `references/paths.md`.
+
+`/tmp` is shell-only. In shell path positions and recognised argv operands it resolves to the
+Windows temp root (`TMPDIR`, falling back to `%TEMP%`); native code and configuration, and Pi's
+`read`/`grep`/`find`/`ls`/`edit` tools, receive the literal `/tmp/...` and Windows resolves it as
+`<current drive>:\tmp`. Bridge with `cygpath -w /tmp/...` or `$TEMP`; inspect what a native child
+sees with `python -c "import os; print(os.path.abspath('/tmp'))"`.
 
 ## Interactive boundaries
 
@@ -75,6 +90,9 @@ Slice `output` in the script when only a summary is needed; `truncated` does not
 - Command resolution inside the shell follows `PATH`: Niubash keeps a directory your own `PATH`
   already has ahead of the toolbelt, so `git` can be stock Git for Windows (niugit then lives at
   `winuxcmd\usr\bin\git.exe`). `type -a <cmd>` lists every match; never assume the toolbelt won.
+- **Historical — no workaround shipped.** Niubash < 1.5.3 / WinuxCmd < 1.2.4 had a `mkdir` defect
+  (#1870/#1101), fixed upstream. This package adds no guardrail around `mkdir`; treat an older
+  host as an upgrade candidate, not as a reason to wrap it.
 
 ## Symptom → verify → reference
 
@@ -98,6 +116,8 @@ unnecessary. `unset NAME` on an inherited variable removes it for later children
 ## Provenance and updates
 
 `references/` holds verbatim upstream snapshots plus `ATTRIBUTION.md` with the source URL, capture
-date, per-file SHA256 and the upstream MIT license. When updating Niubash, diff the new bundle
+date, per-file SHA256 and the upstream MIT license. `references/paths.md` in particular is a
+byte-for-byte upstream snapshot; the `/tmp` note above is a package-level override kept here in
+`SKILL.md` and must not be edited into the snapshot. When updating Niubash, diff the new bundle
 against `references/` and refresh both. If a snapshot disagrees with the live host, the host wins
 for this session; record the divergence instead of carrying a local workaround.

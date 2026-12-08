@@ -99,19 +99,25 @@ The tool description tells the model that:
 
 - each call is a **new** `niu -c <command>` process in the session working directory, so `cd`,
   `export`, shell functions and other shell state do **not** persist between calls, and
-  `~/.niubashrc` / plugins do not load;
+  rc/plugins do not load;
 - `pwd`/`$PWD` print the POSIX-style `/c/...` spelling, while native children receive `C:\...`;
   compare resolved paths (for example with `test` or `/usr/bin/pwd`) instead of comparing a path
   with the command input string;
-- output is truncated to the **last 2000 lines or 50KB**, full output goes to a temp file whose path
-  is reported;
+- stdout and stderr are returned combined; long output is truncated to its **tail**, and the full
+  output is saved to a reported temp file;
 - exit codes propagate and a non-zero exit is an error result;
-- there is **no default timeout** — pass `timeout` in seconds (it must be greater than 0) when a run
-  must be capped;
 - a single command is limited by the Windows command line (**about 32K characters**); write longer
   scripts to a file and run that file;
-- paths are Windows-native first-class (`C:/…`, `/d/…`, `D:`, `/tmp`, `~`);
-- Niubash prepends its own WinuxCmd toolbelt to `PATH` (see [Known differences](#known-differences)).
+- Windows-native paths and POSIX dialects such as `/c/...` are accepted;
+- common Unix tools, `git` and `rg` may resolve to bundled Windows-native builds; call the full
+  executable path for the stock tool;
+- `/tmp` is **shell-only**: native code and Pi's `read`/`grep`/`find`/`ls`/`edit` tools do not
+  translate it (they see `<current drive>:\tmp`); use `$TEMP` or `cygpath -w /tmp/...` for a
+  native path.
+
+The exact **2000-line / 50KB** truncation limits, the no-default-timeout rule and the toolbelt
+roster are deliberately **not** in the description any more — they live in the bundled
+`skill/SKILL.md`, which the model loads when it needs the operational details.
 
 Two prompt guidelines keep the two shells from competing:
 
@@ -198,17 +204,25 @@ Other deliberate limits:
 - A single command is limited to about **32K characters** by the Windows command line. The
   `--ec`/`--encoded-command` mode removes quoting problems but does **not** lift the argv limit;
   write long scripts to a file and run that file.
-- `/tmp` is the real Windows temp directory — the same place Pi writes truncated command output, so
-  `cat`-ing `details.fullOutputPath` works from inside the shell.
+- `/tmp` is resolved by the shell (path positions and recognised argv operands) to the Windows temp
+  directory — the same place Pi writes truncated command output, so `cat`-ing
+  `details.fullOutputPath` works from inside the shell. It is **not** translated for native
+  code/configuration or Pi's `read`/`grep`/`find`/`ls`/`edit` tools: those see the literal
+  `/tmp/...`, which Windows resolves as `<current drive>:\tmp`. Use `$TEMP` or
+  `cygpath -w /tmp/...` for a native path.
 
 ## Bundled skill
 
 `skill/` ships a Pi-format skill that is installed by the package (`pi.skills`). The tool
-description owns the calling contract (one process per call, truncation, exit codes, timeouts,
-shell choice); the skill is loaded on demand and routes symptoms into the deep contracts the
-description cannot carry:
+description owns the per-call contract (one process per call, state resets, exit semantics, the 32K
+limit, the high-frequency path boundary and the shell choice); the skill is loaded on demand,
+carries the operational details the description leaves out, and routes symptoms into the deep
+contracts:
 
-- path dialect and the `pwd`/native-child mismatch (`references/paths.md`)
+- exact output truncation (2000 lines / 50KB, `details.fullOutputPath`), timeout rules and
+  toolbelt resolution (`Facts the description leaves here`)
+- path dialect and the `pwd`/native-child mismatch (`references/paths.md`), plus the package-level
+  `/tmp` native-code boundary
 - rc / plugin-manifest / generated-loader contract (`references/prompt-plugins.md`)
 - installing missing Unix commands with `wpm` (`references/wpm.md`)
 - command tables: launcher verbs, builtins, applets (`references/quickref.md`)

@@ -12,8 +12,9 @@ export const TOOL_LABEL = "Niubash";
 
 /**
  * Output limits of the shell pipeline this tool is built on. They mirror Pi's
- * `DEFAULT_MAX_LINES` / `DEFAULT_MAX_BYTES`; the smoke test asserts they still match, and the
- * description below quotes them, so keep all three in sync.
+ * `DEFAULT_MAX_LINES` / `DEFAULT_MAX_BYTES`, and `test/smoke.mjs` asserts they still match.
+ * They are test-only now: the model-facing description deliberately does not quote them;
+ * the exact truncation contract lives in `skill/SKILL.md`.
  */
 export const MAX_OUTPUT_LINES = 2000;
 export const MAX_OUTPUT_BYTES = 50 * 1024;
@@ -22,32 +23,29 @@ export const PROMPT_SNIPPET = "Run bash-syntax commands on Windows (Niubash: no 
 
 export const DESCRIPTION =
   "Run a command in Niubash, a GNU bash-compatible shell implemented natively for Windows " +
-  "(no WSL, MSYS, Cygwin, POSIX fork/signals, or PTY). Each call is a new `niu -c <command>` " +
-  "process in the session working directory: `cd`, `export`, and shell functions do not persist " +
-  "between calls, and `~/.niubashrc`/plugins do not load. Returns stdout and stderr combined, " +
-  `truncated to the last ${MAX_OUTPUT_LINES} lines or ${MAX_OUTPUT_BYTES / 1024}KB (whichever hits first); ` +
-  "when truncated, the full output is saved to a temp file and its path is reported. Exit codes " +
-  "propagate and a non-zero exit is an error result. No default timeout - pass `timeout` in " +
-  "seconds (must be greater than 0) to cap a run. A single command is limited by the Windows " +
+  "(no PTY). Prefer it for command-line work; use powershell only for PowerShell-specific tasks. " +
+  "Each call is a fresh `niu -c <command>` process in the session working directory: `cd`, " +
+  "`export`, and shell functions do not persist, and rc/plugins do not load. Returns stdout and " +
+  "stderr combined; long output is truncated to its tail and the full output is saved to a " +
+  "reported file. A non-zero exit is an error result. A single command is limited by the Windows " +
   "command line (about 32K characters), so write longer scripts to a file and run that file. " +
-  "Paths are Windows-native first-class: `C:/...` always works, `/d/...` and bare `D:` reach " +
-  "drive roots, `/tmp` is the real Windows temp directory, and `~` is `USERPROFILE`; `pwd`/`$PWD` " +
-  "print the `/c/...` dialect while native children receive `C:\\...`, so do not compare path " +
-  "strings with the command input. Niubash prepends its WinuxCmd toolbelt to PATH: `git` " +
-  "(niugit) and `rg` are its bundled builds, `ls`/`find`/`grep`/`awk`/`sed` are WinuxCmd, and " +
-  "`tar` is Windows' bsdtar; call the full executable path for the stock tool. No PTY: interactive " +
-  "fullscreen TUI programs are not supported.";
+  "Windows-native paths and POSIX dialects such as `/c/...` are accepted; `pwd`/`$PWD` print the " +
+  "`/c/...` dialect while native children receive `C:\\...`, so do not compare path strings with " +
+  "the command input. Common Unix tools, git and rg may resolve to bundled Windows-native builds; " +
+  "call the full executable path for the stock tool. `/tmp` is shell-only: native code and Pi's " +
+  "read/grep/find/ls/edit tools do not translate it (they see `<current drive>:\\tmp`); use " +
+  "`$TEMP` or `cygpath -w /tmp/...` for a native path.";
 
 /**
  * Appended flat to the system prompt's rules section, so every bullet names the tool.
  * The first two are the shell-selection contract: niubash by default, powershell only when the
- * task needs PowerShell itself. Versions of the bundled tools are deliberately not pinned here:
- * they drift with the installed Niubash release.
+ * task needs PowerShell itself; the third keeps file work on the dedicated file tools.
+ * Versions of the bundled tools are deliberately not pinned here: they drift with the installed
+ * Niubash release.
  */
 export const PROMPT_GUIDELINES = [
   "Use niubash as the default shell on this Windows host: for command-line work (pipes, loops, scripts, Unix tooling, git, builds, tests) choose it before the powershell tool.",
   "Use powershell only when the task needs PowerShell itself - .NET/COM objects, registry, services, event logs, CIM/WMI, remoting, or PowerShell-only modules. Everything else belongs in niubash.",
-  "Inside niubash, git and the Unix toolbelt resolve to Niubash's bundled niugit, ripgrep and WinuxCmd builds (tar is Windows' bsdtar); call the full executable path when the stock Windows tool is required.",
   "Use niubash for pipelines and scripts, not for reading or editing files that the read, grep, find, ls and edit tools handle directly.",
 ] as const;
 
