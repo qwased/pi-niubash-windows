@@ -16,8 +16,8 @@ for Windows — and keeps Pi's built-in PowerShell tool untouched next to it.
 
 | Component | Version |
 |---|---|
-| Pi | `@earendil-works/pi-coding-agent` ≥ 1.5 |
-| Niubash | 1.5.1 or later (`niu.exe`, MIT, <https://unixwin.dev>). 1.5.0 still works but ships the pipeline argv defect described below |
+| Pi | `@earendil-works/pi-coding-agent` ≥ 1.5.2 (tested API floor) |
+| Niubash | 1.5.3 or later (`niu.exe`, MIT, <https://unixwin.dev>); 1.5.3 includes the WinuxCmd 1.2.4 fix for the `mkdir` drive-path defect |
 | OS | Windows 11 (verified on the maintainer's machine only; Windows 10 and other builds are untested — verify on your host). On non-Windows the extension is inert: no tool, no prompt rules |
 | Node (tests and local development) | ≥ 22.19 (the Pi SDK requires it) |
 
@@ -38,8 +38,7 @@ substitution into a variable before the pipeline (`x=$(date); cmd "it's $x" | ca
 not avoid it there. `niu --version` prints the pinned engine rev, so the installed host answers
 this directly.
 
-The smoke test asserts the fixed behaviour and only reports a known defect if the probe still sees
-U+0017.
+The smoke test asserts the fixed behaviour; any argv corruption fails the check.
 
 ## Install
 
@@ -174,27 +173,26 @@ if (r.exit_code !== 0) throw new Error(r.output);
 
 ## Known differences inside the shell
 
-Niubash injects four `winuxcmd` directories into `PATH` for the processes it spawns. That is by
-design (it is how the Unix toolbelt ships) but it means "the command you asked for" is not always
-the build you expected. Since Niubash 1.5.1 the toolbelt no longer outranks a directory your own
-`PATH` already has ahead of the system ones: on this review host `PATH` starts with
-`C:\Program Files\Git\cmd`, so `git` is Git for Windows and niugit has to be named by full path.
-The versions below were read on that host (Niubash 1.5.1); they follow the installed release and
-are deliberately not part of the model-facing text:
+Niubash injects its bundled `winuxcmd` directories into `PATH` for the processes it spawns. Since
+Niubash 1.5.2, those directories come first by default, so bundled commands such as `git` (niugit)
+can shadow tools earlier on the inherited `PATH`. Set `NIU_USER_PATH_FIRST=1` before starting Pi
+when you want inherited `PATH` order to win; the bundled tools remain available as fallback. Use
+`type -a <cmd>` to inspect resolution and a full executable path to choose a specific build. The
+command families below describe the current Niubash 1.5.7 bundle; exact versions follow the installed
+release and are deliberately not part of the model-facing text:
 
 | Command | Inside `niubash` | Notes |
 |---|---|---|
-| `git` | whatever `PATH` finds first — here **Git for Windows 2.56.0** (`C:\Program Files\Git\cmd`) | niugit **2.56.0.windows.4.niugit** ships at `winuxcmd\usr\bin\git.exe`; both read your global `.gitconfig` and their commits are mutually readable |
-| `rg` | **ripgrep 15.2.0** (`winuxcmd`) | same version and revision as the copy Pi manages |
-| `ls`, `find`, `grep`, `awk` | **WinuxCmd 1.2.2** applets | GNU-compatible implementations, not the Windows tools |
-| `sed` | WinuxCmd 1.2.2 | GNU-compatible applet; `type sed` and `type -a sed` both name the `winuxcmd` binary |
-| `tar` | **Windows' bsdtar** (`C:\Windows\System32\tar.exe`) | not a WinuxCmd applet; this host ships bsdtar 3.8.9 |
+| `git` | bundled niugit by default; inherited PATH's Git when `NIU_USER_PATH_FIRST=1` | niugit ships at `winuxcmd\usr\bin\git.exe`; use `type -a git` or a full path to select the build |
+| `rg` | bundled ripgrep when the bundled PATH leads | The selected build follows PATH order |
+| `ls`, `find`, `grep`, `awk`, `sed` | bundled WinuxCmd applets when the bundled PATH leads | Implementations and versions follow the installed Niubash release |
+| `tar` | Windows' bsdtar when no earlier PATH entry supplies it | Not a WinuxCmd applet |
 
-Need the other build? Use the full path and `type -a <cmd>`, which lists every match in `PATH`
-order: `"$LOCALAPPDATA/Programs/Niubash/winuxcmd/usr/bin/git.exe" status` runs niugit, and
-`"/c/Program Files/Git/cmd/git.exe" status` runs stock Git.
-Nothing outside the shell changes: Pi's `grep` and `find` tools spawn their own managed
-`rg.exe` / `fd.exe` by absolute path, and `ls` / `read` / `edit` / `write` are pure Node `fs`.
+Need a specific build? Use `type -a <cmd>` and an absolute path. For example, `NIU_USER_PATH_FIRST=1`
+lets the inherited `PATH` choose Git first; `"$LOCALAPPDATA/Programs/Niubash/winuxcmd/usr/bin/git.exe"`
+selects niugit directly on a standard per-user install. Nothing outside the shell changes: Pi's
+`grep` and `find` tools spawn their own managed `rg.exe` / `fd.exe` by absolute path, and `ls` / `read`
+/ `edit` / `write` are pure Node `fs`.
 
 Other deliberate limits:
 
@@ -252,7 +250,7 @@ installing or moving Niubash.
 | `... which is not a niu.exe file` | fix `PI_NIUBASH_PATH`; it must name `niu.exe` itself |
 | `PI_NIUBASH_PATH still contains an unexpanded %NAME% reference` | Pi does not expand `%LOCALAPPDATA%`-style variables; write the literal path (a leading `~` is expanded) |
 | Chinese output garbled | should not happen (Niubash sets the console to UTF-8); if it does, capture the command and report it |
-| `git` behaves unexpectedly | check `type -a git`: the first hit is whatever your `PATH` puts first (stock Git on this host, niugit when `winuxcmd` comes first); call the other build by full path |
+| `git` behaves unexpectedly | check `type -a git`: bundled niugit leads by default; set `NIU_USER_PATH_FIRST=1` to prefer inherited PATH order, or call a specific executable by full path |
 | Command hangs | no timeout is applied by default — retry with `timeout` (greater than 0) |
 | `Command line too long` | split the command, or write the script to a file and run the file |
 | Tool ran with the wrong cwd | the working directory comes from the session; check with `pwd` |

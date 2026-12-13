@@ -26,22 +26,47 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-  smoke-subset:
-    name: smoke (stub subset)
+  smoke:
+    name: smoke (Pi ${{ matrix.pi-version }}, Niubash ${{ matrix.niubash-version }})
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - pi-version: "1.5.2"
+            niubash-version: "1.5.3"
+            niubash-sha256: "2428f630683cf6676b9a8073048c8461c32443e99661be5250d1677a55b13d8a"
+          - pi-version: "^1.5.2"
+            niubash-version: "1.5.7"
+            niubash-sha256: "15b9793ab0564745410a85e2754758a2ca8c959d0c8d5e8dd3c5ca0034dc8634"
+    env:
+      PI_NIUBASH_PATH: ${{ runner.temp }}/niubash/niubash-v${{ matrix.niubash-version }}-win-x64/niu.exe
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install dev dependencies
-        run: npm install --include=dev --no-package-lock --no-audit --no-fund
-      - name: Run the checks that need no Niubash install
-        # A clean runner has no niu.exe, so the full smoke run would only SKIP. This job runs the
-        # stub-wiring and directory-probe checks that must pass on every push, and prints that the
-        # Niubash-dependent checks were skipped instead of claiming a full pass.
+      - name: Install the selected Pi SDK and dev dependencies
+        run: npm install --include=dev --no-save --no-package-lock --no-audit --no-fund "@earendil-works/pi-coding-agent@${{ matrix.pi-version }}"
+      - name: Download and extract Niubash
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = "${{ matrix.niubash-version }}"
+          $archive = Join-Path $env:RUNNER_TEMP "niubash-v$version-win-x64.tar.gz"
+          $root = Join-Path $env:RUNNER_TEMP "niubash"
+          New-Item -ItemType Directory -Path $root -Force | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/unixwin/niubash/releases/download/v$version/niubash-v$version-win-x64.tar.gz" -OutFile $archive
+          $actualHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expectedHash = "${{ matrix.niubash-sha256 }}"
+          if ($actualHash -ne $expectedHash) { throw "Niubash archive SHA-256 mismatch: $actualHash" }
+          tar.exe -xzf $archive -C $root
+          if ($LASTEXITCODE -ne 0) { throw "Niubash archive extraction failed with code $LASTEXITCODE" }
+          $niu = Join-Path $root "niubash-v$version-win-x64/niu.exe"
+          if (-not (Test-Path -LiteralPath $niu -PathType Leaf)) { throw "niu.exe not found at $niu" }
+          "PI_NIUBASH_PATH=$niu" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Run full Niubash smoke test
         env:
-          SMOKE_SUBSET: stub
           SMOKE_REQUIRED: "1"
         run: node test/smoke.mjs
 

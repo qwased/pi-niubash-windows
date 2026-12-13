@@ -7,8 +7,8 @@
  *     platform matrix without failing on machines that cannot run it.
  *   - `SMOKE_REQUIRED=1`: a skip is a failure. Use it for release gates.
  *   - `SMOKE_SUBSET=stub`: run only the checks that need no Niubash install (stub wiring and the
- *     production directory probe). This is the CI gate that runs on a clean Windows runner; it
- *     prints that Niubash-dependent checks were skipped instead of reporting a full pass.
+ *     production directory probe). Use this for a fast local check; it cannot be combined with
+ *     `SMOKE_REQUIRED=1`.
  *
  * An explicit `PI_CODING_AGENT_SDK` is authoritative: if it does not resolve to the Pi SDK, the
  * run fails instead of silently falling back to the locally installed copy.
@@ -46,6 +46,10 @@ import { createNiubashDefinition, createUnavailableDefinition } from "../src/too
 const REQUIRED = process.env.SMOKE_REQUIRED === "1";
 const SUBSET = process.env.SMOKE_SUBSET ?? "";
 const SUBSET_STUB = SUBSET === "stub";
+if (REQUIRED && SUBSET_STUB) {
+  console.error("SMOKE_REQUIRED=1 cannot be combined with SMOKE_SUBSET=stub; the required smoke must run against Niubash.");
+  process.exit(1);
+}
 
 async function importIfPossible(specifier) {
   try {
@@ -299,25 +303,15 @@ await check("passes quotes and a trailing backslash through a native child's arg
   assert.equal(result.content[0].text.trim(), 'a"b|C:\\dir\\');
 });
 
-await check("keeps apostrophes in a piped native-child arg (known upstream rubash#3511)", async () => {
-  // Niubash 1.5.0 ships a rubash before 0ef814fb: a double-quoted word that mixes a live
-  // command substitution with an apostrophe reaches the pipeline child with U+0017 instead
-  // of `'`. The upstream fix is merged; this probe becomes a strict assertion once the
-  // pinned engine carries it (next Niubash release after 1.5.0).
+await check("preserves apostrophes in a piped native-child arg", async () => {
+  // The native child's argv is the spawn boundary; keep this assertion strict so an engine
+  // regression cannot be mistaken for a known limitation.
   const result = await run({
     command: `node -e "process.stdout.write(JSON.stringify(process.argv.slice(1)))" "it's \`echo now\`" | cat`,
   });
   assert.equal(result.structuredContent.exit_code, 0);
   const text = result.content[0].text.trim();
-  if (text === `["it's now"]`) return;
-  if (text === '["it\\u0017s now"]') {
-    console.log(
-      "     known upstream defect (rubash#3511): apostrophe degraded to U+0017; " +
-        "fix merged, pending the Niubash pin bump",
-    );
-    return;
-  }
-  assert.fail(`unexpected piped argv: ${text}`);
+  assert.equal(text, `["it's now"]`, `piped native-child argv was corrupted: ${text}`);
 });
 
 await check("isolates concurrent calls and exposes the Pi session id", async () => {

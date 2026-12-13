@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3] - 2026-12-13
+
+### Fixed
+
+- Raise the documented Niubash minimum to 1.5.3, which includes the WinuxCmd fix for the drive-path `mkdir` defect; clarify Pi 1.5.2 as the tested SDK floor.
+- Update PATH guidance for Niubash 1.5.2 and later: bundled WinuxCmd directories lead by default, while `NIU_USER_PATH_FIRST=1` restores inherited PATH precedence.
+- Make the rubash#3511 smoke check fail on argv corruption instead of accepting the obsolete U+0017 result as a known issue.
+
+### Added
+
+- Run the full Niubash smoke test in Windows CI against the minimum supported Niubash (1.5.3) with Pi SDK 1.5.2, and the current Niubash (1.5.7) with the latest compatible Pi SDK 1.x. The downloaded Niubash archives are SHA-256 checked before execution.
+
 ## [0.1.2] - 2026-12-09
 
 Prompt-text and documentation release: the model-facing contract is slimmed and its operational

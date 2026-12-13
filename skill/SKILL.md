@@ -32,7 +32,7 @@ metadata:
 
 | Topic | Contract |
 |---|---|
-| Toolbelt resolution | `git` → niugit, `rg` → bundled ripgrep, `ls`/`find`/`grep`/`awk`/`sed` → WinuxCmd, `tar` → Windows' bsdtar. A directory your own `PATH` already has ahead of the toolbelt can still win (on this host `git` is stock Git for Windows); `type -a <cmd>` lists every match, and the full executable path selects the other build. |
+| Toolbelt resolution | Bundled directories lead `PATH` by default, so bundled niugit and WinuxCmd tools can shadow inherited commands. Set `NIU_USER_PATH_FIRST=1` before starting Pi to keep inherited `PATH` order first; `type -a <cmd>` shows the selected candidates. |
 | Path inputs | `C:/...` always works; `/d/...` and bare `D:` reach drive roots; `~` is `USERPROFILE`. The complete input table is `references/paths.md`. |
 | Output and timeout | Model-facing output keeps the last 2000 lines or 50KB, whichever hits first, and `details.fullOutputPath` names the temp file holding the full output. There is no default timeout; `timeout` is in seconds and must be greater than 0 (Pi rejects 0 or negative values). |
 
@@ -87,9 +87,7 @@ Slice `output` in the script when only a summary is needed; `truncated` does not
   and both in one word alike, in `-c` and in `--ec`. On a 1.5.0 host only, compute the
   substitution into a variable first, e.g. `x=$(date); cmd "it's $x" | cat`. `niu --version` prints
   the pinned engine rev, so the host itself answers which behaviour applies.
-- Command resolution inside the shell follows `PATH`: Niubash keeps a directory your own `PATH`
-  already has ahead of the toolbelt, so `git` can be stock Git for Windows (niugit then lives at
-  `winuxcmd\usr\bin\git.exe`). `type -a <cmd>` lists every match; never assume the toolbelt won.
+- Command resolution inside the shell follows `PATH`, with bundled WinuxCmd directories first by default since Niubash 1.5.2. `git` therefore resolves to bundled niugit unless `NIU_USER_PATH_FIRST=1` makes inherited `PATH` order win. Use `type -a <cmd>` to inspect all matches or an absolute path to choose one.
 - **Historical — no workaround shipped.** Niubash < 1.5.3 / WinuxCmd < 1.2.4 had a `mkdir` defect
   (#1870/#1101), fixed upstream. This package adds no guardrail around `mkdir`; treat an older
   host as an upgrade candidate, not as a reason to wrap it.
