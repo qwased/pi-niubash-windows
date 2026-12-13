@@ -39,8 +39,6 @@ jobs:
           - pi-version: "^1.5.2"
             niubash-version: "1.5.7"
             niubash-sha256: "15b9793ab0564745410a85e2754758a2ca8c959d0c8d5e8dd3c5ca0034dc8634"
-    env:
-      PI_NIUBASH_PATH: ${{ runner.temp }}/niubash/niubash-v${{ matrix.niubash-version }}-win-x64/niu.exe
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -67,6 +65,7 @@ jobs:
           "PI_NIUBASH_PATH=$niu" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Run full Niubash smoke test
         env:
+          PI_NIUBASH_PATH: ${{ runner.temp }}/niubash/niubash-v${{ matrix.niubash-version }}-win-x64/niu.exe
           SMOKE_REQUIRED: "1"
         run: node test/smoke.mjs
 
