@@ -295,7 +295,7 @@ no `shellPath` override, no copies into `~/.pi/agent/extensions`.
 
 ## License & attribution
 
-MIT — see [LICENSE](LICENSE).
+MITNC-1.0 (MIT + NO CLAUDE) — see [LICENSE](LICENSE).
 
 The bundled `skill/references/` documents are shipped verbatim from the Niubash skill bundle
 (MIT, Copyright (c) 2026 unixwin team). The upstream license text is reproduced in

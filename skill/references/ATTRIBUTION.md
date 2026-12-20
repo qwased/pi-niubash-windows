@@ -28,7 +28,8 @@ is noted below:
   [LICENSE](LICENSE) in this directory. It was copied from the installed Niubash 1.5.0 tree and its
   CRLF line endings were normalized to LF so the committed bytes match the published tarball; its
   SHA256 above is therefore of the normalized file, while the four documents are byte-for-byte
-  upstream. The package's own MIT license is the repository-root `LICENSE` file.
+  upstream. The package's own MITNC-1.0 license is the repository-root `LICENSE` file; the upstream MIT
+  terms above continue to apply to the bundled reference documents.
 
 `skill/SKILL.md` is a Pi-specific rewrite and does not reproduce the upstream skill text
 wholesale; consult upstream for the canonical skill.

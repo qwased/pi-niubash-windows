@@ -8,7 +8,7 @@ description: >-
   engine behaviour differs from bash. Do not load for ordinary command execution: the tool
   description owns the per-call calling convention and shell choice; this skill carries the
   operational details it leaves out (truncation, timeout, toolbelt resolution, path boundaries).
-license: MIT
+license: LicenseRef-MITNC-1.0
 metadata:
   upstream: https://unixwin.dev
 ---

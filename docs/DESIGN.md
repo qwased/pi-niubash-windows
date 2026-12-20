@@ -177,7 +177,7 @@ Niubash 只给**自己 spawn 的子进程**前置 `winuxcmd\{usr/local/bin, usr/
 pi-niubash-windows/
 ├─ .github/workflows/ci.yml     # ubuntu + windows npm test；ubuntu typecheck（含 tsc 断言）
 ├─ .editorconfig .gitattributes .gitignore
-├─ LICENSE                      # MIT
+├─ LICENSE                      # MITNC-1.0
 ├─ README.md                    # 使用者文档
 ├─ CHANGELOG.md                 # Keep a Changelog
 ├─ CONTRIBUTING.md
