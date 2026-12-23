@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-23
+
+### Fixed
+
+- Warn in the tool prompt and bundled skill that Git Bash's `cmd //c` spelling is a silent no-op under Niubash: `//c` reaches cmd.exe verbatim, so cmd opens an interactive session, prints its banner and exits 0 without running the command. `cmd /c` is the correct form (niubash#993 §2).
+
 ## [0.1.3] - 2026-12-13
 
 ### Fixed

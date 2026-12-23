@@ -578,6 +578,8 @@ test("the bundled skill carries the operational details left out of the descript
     "cygpath",
     "/tmp",
     "<current drive>:\\tmp",
+    "cmd //c",
+    "cmd /c",
   ]) {
     assert.ok(skill.includes(fact), `skill must mention ${JSON.stringify(fact)}`);
   }
@@ -593,6 +595,8 @@ test("every guideline names the tool and the shell split is explicit", () => {
   }
   assert.match(PROMPT_GUIDELINES[0], /powershell/);
   assert.match(PROMPT_GUIDELINES[1], /powershell/);
+  assert.match(PROMPT_GUIDELINES[3], /cmd \/c/);
+  assert.match(PROMPT_GUIDELINES[3], /cmd \/\/c/);
 });
 
 test("the unavailable stub is actionable", () => {

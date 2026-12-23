@@ -39,7 +39,8 @@ export const DESCRIPTION =
 /**
  * Appended flat to the system prompt's rules section, so every bullet names the tool.
  * The first two are the shell-selection contract: niubash by default, powershell only when the
- * task needs PowerShell itself; the third keeps file work on the dedicated file tools.
+ * task needs PowerShell itself; the third keeps file work on the dedicated file tools; the fourth
+ * guards against Git Bash's `cmd //c` idiom, which silently opens an interactive cmd under Niubash.
  * Versions of the bundled tools are deliberately not pinned here: they drift with the installed
  * Niubash release.
  */
@@ -47,6 +48,7 @@ export const PROMPT_GUIDELINES = [
   "Use niubash as the default shell on this Windows host: for command-line work (pipes, loops, scripts, Unix tooling, git, builds, tests) choose it before the powershell tool.",
   "Use powershell only when the task needs PowerShell itself - .NET/COM objects, registry, services, event logs, CIM/WMI, remoting, or PowerShell-only modules. Everything else belongs in niubash.",
   "Use niubash for pipelines and scripts, not for reading or editing files that the read, grep, find, ls and edit tools handle directly.",
+  "When calling Windows cmd.exe from niubash, use `cmd /c`, never Git Bash's `cmd //c`: `//c` is not MSYS-translated here, so cmd opens an interactive session, prints its banner and exits 0 without running the command.",
 ] as const;
 
 /** Shown when `niu.exe` cannot be located, so the model does not guess at alternatives. */
